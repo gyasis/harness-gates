@@ -36,27 +36,27 @@ def validate_findings(data: dict[str, Any], path: Path, label: str) -> dict[str,
     data.setdefault("findings", [])
     findings = data["findings"]
     if not isinstance(findings, list):
-        sys.exit(f"codex-fable5: {label} field 'findings' must be a list ({path}).")
+        sys.exit(f"gates: {label} field 'findings' must be a list ({path}).")
     for index, finding in enumerate(findings, 1):
         if not isinstance(finding, dict):
-            sys.exit(f"codex-fable5: {label} finding {index} must be an object ({path}).")
+            sys.exit(f"gates: {label} finding {index} must be an object ({path}).")
         missing = sorted(FINDING_REQUIRED_FIELDS - finding.keys())
         if missing:
             fields = ", ".join(missing)
-            sys.exit(f"codex-fable5: {label} finding {index} is missing {fields} ({path}).")
+            sys.exit(f"gates: {label} finding {index} is missing {fields} ({path}).")
         status = finding.get("status")
         if not isinstance(status, str) or status not in FINDING_STATUSES:
-            sys.exit(f"codex-fable5: {label} finding {index} has invalid status {status!r} ({path}).")
+            sys.exit(f"gates: {label} finding {index} has invalid status {status!r} ({path}).")
     return data
 
 
 def validate_goals(data: dict[str, Any], path: Path, label: str) -> dict[str, Any]:
     goals = data.get("goals")
     if not isinstance(goals, list):
-        sys.exit(f"codex-fable5: {label} field 'goals' must be a list ({path}).")
+        sys.exit(f"gates: {label} field 'goals' must be a list ({path}).")
     for index, goal in enumerate(goals, 1):
         if not isinstance(goal, dict):
-            sys.exit(f"codex-fable5: {label} goal {index} must be an object ({path}).")
+            sys.exit(f"gates: {label} goal {index} must be an object ({path}).")
     return data
 
 
@@ -102,13 +102,13 @@ def get_finding(data: dict[str, Any], finding_id: str) -> dict[str, Any]:
     for finding in data["findings"]:
         if finding.get("id") == finding_id:
             return finding
-    sys.exit(f"codex-fable5: unknown finding id {finding_id}.")
+    sys.exit(f"gates: unknown finding id {finding_id}.")
 
 
 def require_text(value: str, label: str) -> str:
     text = value.strip()
     if not text:
-        sys.exit(f"codex-fable5: {label} must be non-empty.")
+        sys.exit(f"gates: {label} must be non-empty.")
     return text
 
 
@@ -163,7 +163,7 @@ def cmd_add(args: argparse.Namespace) -> None:
             source=args.source,
             title=finding["title"],
         )
-    print(f"codex-fable5: added {finding_id}")
+    print(f"gates: added {finding_id}")
     print(format_finding(finding))
 
 
@@ -176,7 +176,7 @@ def cmd_list(args: argparse.Namespace) -> None:
         findings = [finding for finding in findings if finding.get("goal") == args.goal]
 
     if not findings:
-        print("codex-fable5: no findings")
+        print("gates: no findings")
         return
 
     for finding in sort_findings(findings):
@@ -197,11 +197,11 @@ def cmd_next(args: argparse.Namespace) -> None:
     if args.goal:
         findings = [finding for finding in findings if finding.get("goal") == args.goal]
     if not findings:
-        print("codex-fable5: no open findings")
+        print("gates: no open findings")
         return
 
     finding = sort_findings(findings)[0]
-    print(f"=== codex-fable5 finding: {finding['id']} {finding['title']}")
+    print(f"=== gates finding: {finding['id']} {finding['title']}")
     print(f"Severity: {finding['severity']}")
     if finding.get("goal"):
         print(f"Goal: {finding['goal']}")
@@ -209,7 +209,7 @@ def cmd_next(args: argparse.Namespace) -> None:
         print(f"Location: {finding['location']}")
     print(f"Evidence: {finding['evidence']}")
     print(
-        f"On resolution: codex-fable5 findings resolve --id {finding['id']} "
+        f"On resolution: gates findings resolve --id {finding['id']} "
         '--evidence "<what changed>" --verify-evidence "<verification>"'
     )
 
@@ -219,7 +219,7 @@ def cmd_resolve(args: argparse.Namespace) -> None:
         data = load_findings()
         finding = get_finding(data, args.id)
         if finding["status"] not in {"open", "blocked"}:
-            sys.exit(f"codex-fable5: {args.id} is {finding['status']}; reopen it first.")
+            sys.exit(f"gates: {args.id} is {finding['status']}; reopen it first.")
 
         evidence = require_text(args.evidence, "--evidence")
         verify_evidence = require_text(args.verify_evidence, "--verify-evidence")
@@ -236,7 +236,7 @@ def cmd_resolve(args: argparse.Namespace) -> None:
             verify_cmd=finding["verify_cmd"],
             verify_evidence=finding["verify_evidence"],
         )
-    print(f"codex-fable5: {args.id} -> resolved")
+    print(f"gates: {args.id} -> resolved")
 
 
 def cmd_reject(args: argparse.Namespace) -> None:
@@ -244,7 +244,7 @@ def cmd_reject(args: argparse.Namespace) -> None:
         data = load_findings()
         finding = get_finding(data, args.id)
         if finding["status"] in TERMINAL_STATUSES:
-            sys.exit(f"codex-fable5: {args.id} is already {finding['status']}.")
+            sys.exit(f"gates: {args.id} is already {finding['status']}.")
 
         reason = require_text(args.reason, "--reason")
         finding["status"] = "rejected"
@@ -252,7 +252,7 @@ def cmd_reject(args: argparse.Namespace) -> None:
         finding["updated"] = now()
         save_findings(data)
         append_event("finding_rejected", id=args.id, goal=finding.get("goal", ""), reason=reason)
-    print(f"codex-fable5: {args.id} -> rejected")
+    print(f"gates: {args.id} -> rejected")
 
 
 def cmd_block(args: argparse.Namespace) -> None:
@@ -260,7 +260,7 @@ def cmd_block(args: argparse.Namespace) -> None:
         data = load_findings()
         finding = get_finding(data, args.id)
         if finding["status"] in TERMINAL_STATUSES:
-            sys.exit(f"codex-fable5: {args.id} is already {finding['status']}.")
+            sys.exit(f"gates: {args.id} is already {finding['status']}.")
 
         reason = require_text(args.reason, "--reason")
         finding["status"] = "blocked"
@@ -268,7 +268,7 @@ def cmd_block(args: argparse.Namespace) -> None:
         finding["updated"] = now()
         save_findings(data)
         append_event("finding_blocked", id=args.id, goal=finding.get("goal", ""), reason=reason)
-    print(f"codex-fable5: {args.id} -> blocked")
+    print(f"gates: {args.id} -> blocked")
 
 
 def cmd_reopen(args: argparse.Namespace) -> None:
@@ -283,7 +283,7 @@ def cmd_reopen(args: argparse.Namespace) -> None:
         finding["updated"] = now()
         save_findings(data)
         append_event("finding_reopened", id=args.id, previous_status=previous_status)
-    print(f"codex-fable5: {args.id} reopened from {previous_status}")
+    print(f"gates: {args.id} reopened from {previous_status}")
 
 
 def cmd_gate(args: argparse.Namespace) -> None:
@@ -297,13 +297,13 @@ def cmd_gate(args: argparse.Namespace) -> None:
     ]
     blockers = sort_findings(blockers)
     if blockers:
-        print(f"codex-fable5: findings gate failed; {len(blockers)} blocking findings remain")
+        print(f"gates: findings gate failed; {len(blockers)} blocking findings remain")
         for finding in blockers:
             print(f"  {format_finding(finding)}")
         sys.exit(1)
 
     scope = f" for {args.goal}" if args.goal else ""
-    print(f"codex-fable5: findings gate passed{scope}")
+    print(f"gates: findings gate passed{scope}")
 
 
 def cmd_status(_: argparse.Namespace) -> None:
@@ -315,11 +315,11 @@ def cmd_status(_: argparse.Namespace) -> None:
     summary = ", ".join(f"{count} {status}" for status, count in counts.items() if count)
     if not summary:
         summary = "0 findings"
-    print(f"codex-fable5: {summary}")
+    print(f"gates: {summary}")
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="codex-fable5 findings")
+    parser = argparse.ArgumentParser(prog="gates findings")
     sub = parser.add_subparsers(dest="command", required=True)
 
     add = sub.add_parser("add")

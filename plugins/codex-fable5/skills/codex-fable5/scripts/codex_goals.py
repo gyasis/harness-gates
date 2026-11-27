@@ -37,22 +37,22 @@ def safe_stamp() -> str:
 
 def validate_plan(data: dict[str, Any], path: Path, label: str) -> dict[str, Any]:
     if not isinstance(data.get("brief"), str):
-        sys.exit(f"codex-fable5: {label} field 'brief' must be a string ({path}).")
+        sys.exit(f"gates: {label} field 'brief' must be a string ({path}).")
     goals = data.get("goals")
     if not isinstance(goals, list):
-        sys.exit(f"codex-fable5: {label} field 'goals' must be a list ({path}).")
+        sys.exit(f"gates: {label} field 'goals' must be a list ({path}).")
     if not goals:
-        sys.exit(f"codex-fable5: {label} field 'goals' must contain at least one goal ({path}).")
+        sys.exit(f"gates: {label} field 'goals' must contain at least one goal ({path}).")
     for index, goal in enumerate(goals, 1):
         if not isinstance(goal, dict):
-            sys.exit(f"codex-fable5: {label} goal {index} must be an object ({path}).")
+            sys.exit(f"gates: {label} goal {index} must be an object ({path}).")
         missing = sorted(GOAL_REQUIRED_FIELDS - goal.keys())
         if missing:
             fields = ", ".join(missing)
-            sys.exit(f"codex-fable5: {label} goal {index} is missing {fields} ({path}).")
+            sys.exit(f"gates: {label} goal {index} is missing {fields} ({path}).")
         status = goal.get("status")
         if not isinstance(status, str) or status not in GOAL_STATUSES:
-            sys.exit(f"codex-fable5: {label} goal {index} has invalid status {status!r} ({path}).")
+            sys.exit(f"gates: {label} goal {index} has invalid status {status!r} ({path}).")
     return data
 
 
@@ -60,35 +60,35 @@ def validate_findings(data: dict[str, Any], path: Path, label: str) -> dict[str,
     data.setdefault("findings", [])
     findings = data.get("findings")
     if not isinstance(findings, list):
-        sys.exit(f"codex-fable5: {label} field 'findings' must be a list ({path}).")
+        sys.exit(f"gates: {label} field 'findings' must be a list ({path}).")
     for index, finding in enumerate(findings, 1):
         if not isinstance(finding, dict):
-            sys.exit(f"codex-fable5: {label} finding {index} must be an object ({path}).")
+            sys.exit(f"gates: {label} finding {index} must be an object ({path}).")
         missing = sorted(FINDING_REQUIRED_FIELDS - finding.keys())
         if missing:
             fields = ", ".join(missing)
-            sys.exit(f"codex-fable5: {label} finding {index} is missing {fields} ({path}).")
+            sys.exit(f"gates: {label} finding {index} is missing {fields} ({path}).")
         status = finding.get("status")
         if not isinstance(status, str) or status not in FINDING_STATUSES:
-            sys.exit(f"codex-fable5: {label} finding {index} has invalid status {status!r} ({path}).")
+            sys.exit(f"gates: {label} finding {index} has invalid status {status!r} ({path}).")
     return data
 
 
 def load_plan() -> dict[str, Any]:
     if not GOALS_FILE.exists():
-        sys.exit("codex-fable5: no goal plan. Run `create` from the repo root first.")
+        sys.exit("gates: no goal plan. Run `create` from the repo root first.")
     data = require_object(read_json(GOALS_FILE, "goal plan"), GOALS_FILE, "goal plan")
     return validate_plan(data, GOALS_FILE, "goal plan")
 
 
 def parse_goal(raw: str, index: int) -> dict[str, Any]:
     if "::" not in raw:
-        sys.exit(f"codex-fable5: goal {index} must use 'title::objective' format.")
+        sys.exit(f"gates: goal {index} must use 'title::objective' format.")
     title, objective = raw.split("::", 1)
     title = title.strip()
     objective = objective.strip()
     if not title or not objective:
-        sys.exit(f"codex-fable5: goal {index} needs both title and objective.")
+        sys.exit(f"gates: goal {index} needs both title and objective.")
     return {
         "id": f"G{index:03d}",
         "title": title,
@@ -139,16 +139,16 @@ def blocking_findings() -> list[dict[str, Any]]:
 def cmd_create(args: argparse.Namespace) -> None:
     goals = [parse_goal(raw, index) for index, raw in enumerate(args.goal, 1)]
     if not goals:
-        sys.exit("codex-fable5: at least one --goal is required.")
+        sys.exit("gates: at least one --goal is required.")
     plan = {"brief": args.brief, "created": now(), "goals": goals}
     with locked_state():
         if GOALS_FILE.exists() and not args.force:
-            sys.exit("codex-fable5: plan already exists. Use `status` or replace it with --force.")
+            sys.exit("gates: plan already exists. Use `status` or replace it with --force.")
         write_json(GOALS_FILE, plan)
         if args.force:
             archive_findings_for_force()
         append_event("plan_created", brief=args.brief, count=len(goals))
-    print(f"codex-fable5: plan created with {len(goals)} stories")
+    print(f"gates: plan created with {len(goals)} stories")
     for goal in goals:
         print(f"  {goal['id']} {goal['title']}: {goal['objective']}")
 
@@ -176,7 +176,7 @@ def cmd_next(_: argparse.Namespace) -> None:
             else:
                 pending = [goal for goal in plan["goals"] if goal["status"] == "pending"]
                 if not pending:
-                    print("codex-fable5: all stories complete")
+                    print("gates: all stories complete")
                     return
                 goal = pending[0]
                 goal["status"] = "in_progress"
@@ -184,11 +184,11 @@ def cmd_next(_: argparse.Namespace) -> None:
                 append_event("story_started", id=goal["id"], title=goal["title"])
 
         is_final = goal["id"] == plan["goals"][-1]["id"]
-        print(f"=== codex-fable5 handoff: {goal['id']} {goal['title']}")
+        print(f"=== gates handoff: {goal['id']} {goal['title']}")
         print(f"Objective: {goal['objective']}")
         print("Rule: work this story only and produce concrete evidence.")
         command = (
-            f"codex-fable5 goals checkpoint --id {goal['id']} --status complete "
+            f"gates goals checkpoint --id {goal['id']} --status complete "
             '--evidence "<evidence>"'
         )
         if is_final:
@@ -202,24 +202,24 @@ def cmd_checkpoint(args: argparse.Namespace) -> None:
         plan = load_plan()
         goal = next((item for item in plan["goals"] if item["id"] == args.id), None)
         if goal is None:
-            sys.exit(f"codex-fable5: unknown goal id {args.id}.")
+            sys.exit(f"gates: unknown goal id {args.id}.")
         if goal["status"] != "in_progress":
-            sys.exit(f"codex-fable5: {args.id} is {goal['status']}; activate it with `next` first.")
+            sys.exit(f"gates: {args.id} is {goal['status']}; activate it with `next` first.")
 
         evidence = args.evidence.strip()
         verify_cmd = args.verify_cmd.strip()
         verify_evidence = args.verify_evidence.strip()
         if args.status == "complete":
             if not evidence:
-                sys.exit("codex-fable5: complete checkpoints require non-empty --evidence.")
+                sys.exit("gates: complete checkpoints require non-empty --evidence.")
             if goal["id"] == plan["goals"][-1]["id"] and not (verify_cmd and verify_evidence):
-                sys.exit("codex-fable5: final story requires --verify-cmd and --verify-evidence.")
+                sys.exit("gates: final story requires --verify-cmd and --verify-evidence.")
             if goal["id"] == plan["goals"][-1]["id"]:
                 findings = blocking_findings()
                 if findings:
                     ids = ", ".join(str(finding.get("id", "?")) for finding in findings)
                     sys.exit(
-                        "codex-fable5: final story requires findings gate; "
+                        "gates: final story requires findings gate; "
                         f"{len(findings)} blocking findings remain ({ids})."
                     )
 
@@ -237,22 +237,22 @@ def cmd_checkpoint(args: argparse.Namespace) -> None:
             verify_evidence=verify_evidence,
         )
         remaining = [item for item in plan["goals"] if item["status"] in OPEN_STATUSES]
-        print(f"codex-fable5: {goal['id']} -> {args.status}")
+        print(f"gates: {goal['id']} -> {args.status}")
         if terminal_incomplete_goals(plan["goals"]):
             summary = incomplete_terminal_summary(plan["goals"])
-            print(f"codex-fable5: plan is not complete; {summary}.")
+            print(f"gates: plan is not complete; {summary}.")
             if remaining:
-                print(f"codex-fable5: {len(remaining)} open stories remain blocked.")
+                print(f"gates: {len(remaining)} open stories remain blocked.")
         elif remaining:
-            print(f"codex-fable5: {len(remaining)} stories left")
+            print(f"gates: {len(remaining)} stories left")
         else:
-            print("codex-fable5: all stories complete")
+            print("gates: all stories complete")
 
 
 def cmd_status(_: argparse.Namespace) -> None:
     plan = load_plan()
     done = sum(1 for goal in plan["goals"] if goal["status"] == "complete")
-    print(f"codex-fable5: {done}/{len(plan['goals'])} complete - {plan['brief']}")
+    print(f"gates: {done}/{len(plan['goals'])} complete - {plan['brief']}")
     markers = {
         "complete": "done",
         "in_progress": "active",
@@ -268,7 +268,7 @@ def cmd_status(_: argparse.Namespace) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="codex-fable5 goals")
+    parser = argparse.ArgumentParser(prog="gates goals")
     sub = parser.add_subparsers(dest="command", required=True)
 
     create = sub.add_parser("create")

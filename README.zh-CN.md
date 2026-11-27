@@ -127,7 +127,7 @@ codex plugin add codex-fable5@fablecodex
 
 ## Goal Ledger
 
-对于较长任务，helper 会把本地状态存到 `.codex-fable5/goals.json`。
+对于较长任务，helper 会把本地状态存到 `.harness-gates/goals.json`。
 
 ```bash
 export PATH="$PWD/plugins/codex-fable5/bin:$PATH"
@@ -162,7 +162,7 @@ codex-fable5 goals checkpoint \
 
 ## Findings Gate
 
-Finding 是已经接受的 review 问题，最终完成前不能遗忘。它们存放在 `.codex-fable5/findings.json`。
+Finding 是已经接受的 review 问题，最终完成前不能遗忘。它们存放在 `.harness-gates/findings.json`。
 
 ```bash
 codex-fable5 findings add \
@@ -241,7 +241,7 @@ codex plugin add codex-fable5@fablecodex
 
 ## 本地状态
 
-FableCodex 会把本地任务状态写入 `.codex-fable5/`：
+FableCodex 会把本地任务状态写入 `.harness-gates/`：
 
 - `goals.json`：当前 goal plan 和 evidence。
 - `findings.json`：review finding 和 closeout evidence。

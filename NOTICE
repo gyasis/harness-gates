@@ -12,3 +12,5 @@ provider identity, unavailable tool schemas, or Claude-specific filesystem
 assumptions. It paraphrases and reimplements workflow procedures for Codex.
 
 Distributed under AGPL-3.0-or-later.
+
+harness-gates is a fork of FableCodex (https://github.com/baskduf/FableCodex) by the Codex Fable5 Maintainers, AGPL-3.0-or-later.

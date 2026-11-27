@@ -171,7 +171,7 @@ case "$1" in
     ;;
   status)
     python3 "$FINDINGS" status
-    if [ -f ".codex-fable5/goals.json" ]; then
+    if [ -f ".harness-gates/goals.json" ]; then
       python3 "$GOALS" status
     else
       printf '%s\n' "codex-fable5: no goal plan"

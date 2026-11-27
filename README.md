@@ -1,3 +1,30 @@
+# harness-gates
+
+Evidence gates for **any** coding agent: Claude Code, Codex, opencode, pi, omp, goose, kimi, dsh and gemini.
+Forked from [baskduf/FableCodex](https://github.com/baskduf/FableCodex) (AGPL-3.0-or-later), which
+built this for Codex only. This fork makes the core harness-neutral and adds one adapter per harness.
+
+| Piece | Path |
+|---|---|
+| Working rules (one source, every harness) | `core/rules.md` · `gates rules` |
+| Translation layer: Claude Code mechanism → each harness | `core/translation.md` |
+| Shared CLI toolbelt | `core/toolbelt.md` · `gates toolbelt` |
+| Brief for an agent to build the next adapter | `core/adapter-brief.md` · `gates brief <harness>` |
+| CLI: goal ledger, findings gate, AGENTS.md block | `bin/gates` (link into `~/.local/bin`) |
+| Skill (`~/.agents/skills/harness-gates`) | `skills/harness-gates/SKILL.md` |
+| Per-harness adapters | `harnesses/<name>/` (dsh is built and verified; the rest are planned) |
+
+```bash
+harnesses/dsh/install.sh headless     # link gates + skill, mount the dsh plugin
+gates check                            # exit 1 while findings are open or goals unfinished
+gates project on                       # pointer block in ./AGENTS.md, read by every harness
+```
+
+State lives in `./.harness-gates/`. The original FableCodex README follows; its Codex plugin still lives in
+`plugins/codex-fable5/`, and the shared scripts there back the `gates` CLI.
+
+---
+
 <div align="center">
   <img width="280" height="280" alt="FableCodex" src="https://github.com/user-attachments/assets/7dd154af-f885-49ca-8d94-33756e340920" />
 
@@ -127,7 +154,7 @@ Reproduce it first, keep multiple hypotheses, gather disconfirming evidence, the
 
 ## Goal Ledger
 
-For longer work, the helper stores local state in `.codex-fable5/goals.json`.
+For longer work, the helper stores local state in `.harness-gates/goals.json`.
 
 ```bash
 export PATH="$PWD/plugins/codex-fable5/bin:$PATH"
@@ -162,7 +189,7 @@ codex-fable5 goals checkpoint \
 
 ## Findings Gate
 
-Findings are accepted review issues that must not be lost before final completion. They are stored in `.codex-fable5/findings.json`.
+Findings are accepted review issues that must not be lost before final completion. They are stored in `.harness-gates/findings.json`.
 
 ```bash
 codex-fable5 findings add \
@@ -241,7 +268,7 @@ Restart Codex after installing or updating the plugin.
 
 ## Local State
 
-FableCodex writes local task state under `.codex-fable5/`:
+FableCodex writes local task state under `.harness-gates/`:
 
 - `goals.json`: current goal plan and evidence.
 - `findings.json`: review findings and closeout evidence.
