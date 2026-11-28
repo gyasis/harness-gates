@@ -54,6 +54,9 @@ not give you any new authority.
 - **Model calls:** never invent `max_tokens`, `num_ctx` or context sizes; leave them out or cite the source.
   Check whether a model thinks (`/api/show` capabilities) before calling it. Treat `finish_reason=length` or
   empty content as a failure, never as "nothing found".
+- **Never switch models because of an issue.** The model the user chose, or the one a tool pins, stays. When a call
+  or a tool fails, stop and tell the user: which model, which step, the exact error. Let the user decide
+  the next move. Do not try another model on your own, even one that looks better.
 - **Git with parallel sessions:** `git add <paths>`, never `git add -A` or `commit -a`. Commit or push only when asked.
 
 ## 8. Where things go
