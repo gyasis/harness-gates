@@ -11,7 +11,7 @@ FableCodex's Codex mapping (upstream `references/fable-to-codex-map.md`).
 - **—**: the harness has no way to do it.
 - `✓` means verified live. Every other cell is the design, still UNTESTED.
 
-| Mechanism (Claude Code) | codex 0.165 | opencode 1.19 | pi 1.5 | omp 18.14 | goose 1.56 | kimi 2.7 | dsh 0.2.2 | gemini 0.49 |
+| Mechanism (Claude Code) | codex 0.165 (0.172 installed, re-verify) | opencode 1.19 | pi 1.5 | omp 18.14 | goose 1.56 | kimi 2.7 | dsh 0.2.2 | gemini 0.49 |
 |---|---|---|---|---|---|---|---|---|
 | Global rules file (`CLAUDE.md`) | AGENTS.md | `~/.config/opencode/AGENTS.md` pointer | `~/.pi/agent/AGENTS.md` pointer ✓ | same file (symlink) ✓ | `~/.config/goose/.goosehints` ✓ | `~/.agents/AGENTS.md` pointer | `~/.agents/AGENTS.md`, system section ✓ | `~/.gemini/GEMINI.md` `@`-import |
 | Skills (`~/.claude/skills`) | `~/.agents/skills` | `~/.agents/skills` | symlink in `~/.pi/agent/skills` ✓ | symlink in `~/.omp/agent/skills` ✓ | `~/.agents/skills` | `~/.agents/skills` | `~/.agents/skills` | `~/.agents/skills` |

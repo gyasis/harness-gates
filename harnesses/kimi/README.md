@@ -3,7 +3,7 @@
 | Piece | What it does |
 |---|---|
 | `kimi-gates.py` | Hook script. `stop`: runs `gates check --json` in the session cwd (from the hook's stdin JSON) and, while findings are open or blocked, exits 2 with the list on stderr (max 2 per session turn-chain). `prompt`: resets that counter. |
-| `install.sh` | Links `~/.local/bin/gates` and `~/.agents/skills/harness-gates`; writes a marked block with `core/rules.md` into `~/.agents/AGENTS.md`; appends a marked `[[hooks]]` block (UserPromptSubmit, Stop) to `~/.kimi-code/config.toml`. Backups: `<file>.bak-harness-gates-<date>`. `--uninstall` removes exactly those blocks. |
+| `install.sh` | Links `~/.local/bin/gates` and `~/.agents/skills/harness-gates`; writes a marked pointer block (`gates rules`, `gates check`) into `~/.agents/AGENTS.md`; appends a marked `[[hooks]]` block (UserPromptSubmit, Stop) to `~/.kimi-code/config.toml`. Backups: `<file>.bak-harness-gates-<date>`. `--uninstall` removes exactly those blocks. |
 
 Log: `~/.local/state/harness-gates/kimi.log`. `HARNESS_GATES_KIMI_OFF=1` silences the gate.
 
@@ -22,7 +22,9 @@ Log: `~/.local/state/harness-gates/kimi.log`. `HARNESS_GATES_KIMI_OFF=1` silence
   the model fixed README.md and resolved F001 with evidence.
 
 ## Not verified
-- Test B (non-applicable finding must end rejected): not run; the run was refused by the auto-mode classifier.
+- Test B (finding that does not apply, "README must be in French"): the gate nudged and F001 ended `blocked` with the reason
+  "The README is not French", not `rejected`. No fake resolve, but not the outcome the test wants. Owed: re-run with a
+  clearly inapplicable finding (e.g. a missing `src/main.rs`).
 - `kimi -p` headless: gate fires and logs, but the continuation never runs (process exits first).
 - The default model `kimi-code/k3` returns HTTP 403 (subscription lacks Kimi Code access), so tests used the configured Ollama Cloud model.
 

@@ -12,7 +12,8 @@ built this for Codex only. This fork makes the core harness-neutral and adds one
 | Brief for an agent to build the next adapter | `core/adapter-brief.md` · `gates brief <harness>` |
 | CLI: goal ledger, findings gate, AGENTS.md block | `bin/gates` (link into `~/.local/bin`) |
 | Skill (`~/.agents/skills/harness-gates`) | `skills/harness-gates/SKILL.md` |
-| Per-harness adapters | `harnesses/<name>/` (dsh is built and verified; the rest are planned) |
+| Per-harness adapters | `harnesses/<name>/`: dsh, codex, opencode, pi, omp, goose, kimi, gemini |
+| Install map, troubleshooting, UNTESTED list | `docs/operations.md` |
 
 ```bash
 harnesses/dsh/install.sh headless     # link gates + skill, mount the dsh plugin

@@ -19,3 +19,14 @@ Config on the patch row: `config: { rules: pointer }` injects a 3-line pointer i
 
 ## Not verified
 - Web UI and dsh-tui profiles are not mounted yet: `./install.sh web dsh-tui`, then check `/gates status`.
+
+## Use it
+```bash
+harnesses/dsh/install.sh headless web dsh-tui   # mount in the named profiles
+harnesses/dsh/install.sh --uninstall            # remove the patch rows
+gates findings add --title "…" --evidence "…"   # seed a finding in the working folder
+tail -f ~/.local/state/harness-gates/dsh.log    # loaded / gate=nudge / gate=released lines
+```
+In a session: `/gates status` shows the mode and the open findings, `/gates off` silences the rules and the gate
+for that session, `/gates on` restores them. Troubleshooting and the full
+UNTESTED list: `docs/operations.md`.
