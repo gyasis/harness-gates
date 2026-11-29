@@ -99,14 +99,14 @@ def main() -> int:
             return 1
         pct = (len(matrix_rows) / len(source_sections)) * 100 if source_sections else 0
         print(
-            f"codex-fable5: source headings {len(source_sections)}, "
+            f"gates: source headings {len(source_sections)}, "
             f"matrix rows {len(matrix_rows)}, accounted {len(matrix_rows)}/{len(source_sections)} ({pct:.1f}%)"
         )
     else:
-        print(f"codex-fable5: matrix rows {len(matrix_rows)}")
+        print(f"gates: matrix rows {len(matrix_rows)}")
 
-    print("codex-fable5: statuses " + ", ".join(f"{key}={status_counts[key]}" for key in sorted(status_counts)))
-    print("codex-fable5: coverage matrix valid")
+    print("gates: statuses " + ", ".join(f"{key}={status_counts[key]}" for key in sorted(status_counts)))
+    print("gates: coverage matrix valid")
     return 0
 
 

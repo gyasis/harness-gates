@@ -258,7 +258,7 @@ class GoalLedgerTests(ScriptTestBase):
             with self.subTest(module=module.__name__):
                 with tempfile.TemporaryDirectory() as tmp:
                     cwd = Path(tmp)
-                    state_dir = cwd / ".codex-fable5"
+                    state_dir = cwd / ".harness-gates"
                     state_dir.mkdir()
                     (state_dir / "state.lockdir").mkdir()
 
@@ -380,7 +380,7 @@ class GoalLedgerTests(ScriptTestBase):
                 0,
             )
             self.assertEqual(run("next").returncode, 0)
-            findings_path = cwd / ".codex-fable5" / "findings.json"
+            findings_path = cwd / ".harness-gates" / "findings.json"
             findings_path.write_text(
                 json.dumps(
                     {
@@ -473,8 +473,8 @@ class GoalLedgerTests(ScriptTestBase):
                 "missing delimiter",
             )
             self.assertNotEqual(bad_replace.returncode, 0)
-            self.assertTrue((cwd / ".codex-fable5" / "findings.json").exists())
-            self.assertFalse(list((cwd / ".codex-fable5").glob("findings.*.archive.json")))
+            self.assertTrue((cwd / ".harness-gates" / "findings.json").exists())
+            self.assertFalse(list((cwd / ".harness-gates").glob("findings.*.archive.json")))
 
             replaced = run(
                 goals_script,
@@ -486,7 +486,7 @@ class GoalLedgerTests(ScriptTestBase):
                 "verify::New final",
             )
             self.assertEqual(replaced.returncode, 0, replaced.stderr)
-            self.assertTrue(list((cwd / ".codex-fable5").glob("findings.*.archive.json")))
+            self.assertTrue(list((cwd / ".harness-gates").glob("findings.*.archive.json")))
 
             gate = run(findings_script, "gate")
             self.assertEqual(gate.returncode, 0, gate.stderr)
@@ -512,7 +512,7 @@ class GoalLedgerTests(ScriptTestBase):
     def test_force_create_keeps_findings_when_goal_write_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cwd = Path(tmp)
-            state_dir = cwd / ".codex-fable5"
+            state_dir = cwd / ".harness-gates"
             state_dir.mkdir()
             goals_path = state_dir / "goals.json"
             findings_path = state_dir / "findings.json"
@@ -588,7 +588,7 @@ class GoalLedgerTests(ScriptTestBase):
         findings_script = SCRIPTS / "codex_findings.py"
         with tempfile.TemporaryDirectory() as tmp:
             cwd = Path(tmp)
-            state_dir = cwd / ".codex-fable5"
+            state_dir = cwd / ".harness-gates"
             state_dir.mkdir()
 
             (state_dir / "findings.json").write_text("{bad json", encoding="utf-8")
@@ -621,7 +621,7 @@ class GoalLedgerTests(ScriptTestBase):
         findings_script = SCRIPTS / "codex_findings.py"
         with tempfile.TemporaryDirectory() as tmp:
             cwd = Path(tmp)
-            state_dir = cwd / ".codex-fable5"
+            state_dir = cwd / ".harness-gates"
             state_dir.mkdir()
 
             (state_dir / "findings.json").write_text("[]", encoding="utf-8")

@@ -146,7 +146,7 @@ class FindingsLedgerTests(ScriptTestBase):
             self.assertEqual(added.returncode, 0, added.stderr)
             self.assertIn("goal=G001", added.stdout)
 
-            findings = json.loads((cwd / ".codex-fable5" / "findings.json").read_text())
+            findings = json.loads((cwd / ".harness-gates" / "findings.json").read_text())
             self.assertEqual(findings["findings"][0]["goal"], "G001")
 
             blocked = run(
@@ -192,7 +192,7 @@ class FindingsLedgerTests(ScriptTestBase):
             for stdout, stderr, returncode in results:
                 self.assertEqual(returncode, 0, stderr or stdout)
 
-            data = json.loads((Path(tmp) / ".codex-fable5" / "findings.json").read_text())
+            data = json.loads((Path(tmp) / ".harness-gates" / "findings.json").read_text())
             ids = [finding["id"] for finding in data["findings"]]
 
         self.assertEqual(len(ids), 20)

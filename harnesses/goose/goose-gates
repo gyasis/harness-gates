@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# goose-gates — run a goose task under the harness-gates rules; the run retries while `gates check` fails
+# Usage: goose-gates "<task>" [extra goose run flags]
+# goose rejects --system together with --recipe, so the rules are inlined into a temporary copy of gates.yaml.
+set -euo pipefail
+[ $# -ge 1 ] || { echo "usage: goose-gates \"<task>\" [goose run flags]" >&2; exit 2; }
+HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+task=$1; shift
+tmp=$(mktemp --suffix=.yaml)
+trap 'rm -f "$tmp"' EXIT
+python3 - "$HERE/gates.yaml" "$(gates rules)" > "$tmp" <<'PY'
+import sys
+src, rules = open(sys.argv[1]).read(), sys.argv[2]
+marker = "  Run `gates rules` and follow it. (goose-gates inlines the rules here.)\n"
+body = "".join(("  " + l if l.strip() else "") + "\n" for l in rules.splitlines())
+sys.stdout.write(src.replace(marker, body))
+PY
+goose run --recipe "$tmp" --params "task=$task" --max-tool-repetitions "${GATES_MAX_REPEAT:-3}" "$@"

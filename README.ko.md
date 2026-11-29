@@ -127,7 +127,7 @@ unit test를 실행하고 남은 위험을 보고해.
 
 ## Goal Ledger
 
-긴 작업에서는 helper가 `.codex-fable5/goals.json`에 로컬 상태를 저장합니다.
+긴 작업에서는 helper가 `.harness-gates/goals.json`에 로컬 상태를 저장합니다.
 
 ```bash
 export PATH="$PWD/plugins/codex-fable5/bin:$PATH"
@@ -162,7 +162,7 @@ codex-fable5 goals checkpoint \
 
 ## Findings Gate
 
-Finding은 최종 완료 전에 잊으면 안 되는, 받아들인 리뷰 이슈입니다. `.codex-fable5/findings.json`에 저장됩니다.
+Finding은 최종 완료 전에 잊으면 안 되는, 받아들인 리뷰 이슈입니다. `.harness-gates/findings.json`에 저장됩니다.
 
 ```bash
 codex-fable5 findings add \
@@ -241,7 +241,7 @@ codex plugin add codex-fable5@fablecodex
 
 ## 로컬 상태
 
-FableCodex는 로컬 작업 상태를 `.codex-fable5/` 아래에 기록합니다.
+FableCodex는 로컬 작업 상태를 `.harness-gates/` 아래에 기록합니다.
 
 - `goals.json`: 현재 goal plan과 evidence.
 - `findings.json`: 리뷰 finding과 closeout evidence.

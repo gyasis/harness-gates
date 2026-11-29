@@ -1,0 +1,108 @@
+#!/usr/bin/env sh
+# gates — harness-neutral evidence gates (goal ledger, findings gate, rules, toolbelt) for any coding agent
+set -eu
+
+SELF=$(readlink -f "$0")
+ROOT=$(CDPATH= cd "$(dirname "$SELF")/.." && pwd)
+SCRIPTS="$ROOT/plugins/codex-fable5/skills/codex-fable5/scripts"
+STATE=${HARNESS_GATES_DIR:-.harness-gates}
+BEGIN="<!-- harness-gates:begin -->"
+END="<!-- harness-gates:end -->"
+
+usage() {
+  cat <<'EOF'
+Usage:
+  gates goals <create|next|checkpoint|status> [args...]   evidence-backed goal ledger
+  gates findings <add|list|next|resolve|gate|status> ...   review findings ledger
+  gates check [--json]          exit 1 while findings are open/blocked or goals are unfinished
+  gates rules                   print the working rules (core/rules.md)
+  gates toolbelt                print the shared CLI toolbelt (core/toolbelt.md)
+  gates project on|off|status   add/remove a pointer block in ./AGENTS.md (every harness loads it)
+  gates brief <harness>         print the build brief for a harness adapter (core/adapter-brief.md)
+  gates where                   print the repo path
+State lives in ./.harness-gates (override with HARNESS_GATES_DIR).
+EOF
+}
+
+check() {
+  python3 - "$STATE" "${1:-}" <<'PY'
+import json, sys
+from pathlib import Path
+state, mode = Path(sys.argv[1]), sys.argv[2]
+def load(name, key):
+    p = state / name
+    if not p.exists():
+        return []
+    try:
+        return json.loads(p.read_text(encoding="utf-8")).get(key, [])
+    except (OSError, ValueError) as e:
+        print(f"gates: cannot read {p}: {e}", file=sys.stderr)
+        sys.exit(2)
+findings = [f for f in load("findings.json", "findings") if f.get("status") in ("open", "blocked")]
+goals = [g for g in load("goals.json", "goals") if g.get("status") != "complete"]
+ok = not findings and not goals
+if mode == "--json":
+    print(json.dumps({"ok": ok, "state": str(state), "open_findings": findings, "unfinished_goals": goals}))
+else:
+    for f in findings:
+        print(f"OPEN  {f.get('id')} [{f.get('severity')}] {f.get('title')}")
+    for g in goals:
+        print(f"GOAL  {g.get('id')} [{g.get('status')}] {g.get('title') or g.get('text')}")
+    print("gates: check passed" if ok else f"gates: check FAILED ({len(findings)} finding(s), {len(goals)} goal(s) left)")
+sys.exit(0 if ok else 1)
+PY
+}
+
+project() {
+  file=AGENTS.md
+  case "${1:-status}" in
+    on)
+      if [ -f "$file" ] && grep -qF "$BEGIN" "$file"; then echo "gates: block already in $file"; return 0; fi
+      {
+        [ -f "$file" ] && printf '\n'
+        printf '%s\n' "$BEGIN"
+        printf '%s\n' "## Working rules (harness-gates)"
+        printf '%s\n' "Follow the rules printed by \`gates rules\` ($ROOT/core/rules.md)."
+        printf '%s\n' "For multi-step work keep \`gates goals\`; log problems with \`gates findings add\`; run \`gates check\` before saying done."
+        printf '%s\n' "Shared CLI tools: \`gates toolbelt\`."
+        printf '%s\n' "$END"
+      } >> "$file"
+      echo "gates: block added to $file" ;;
+    off)
+      [ -f "$file" ] || { echo "gates: no $file"; return 0; }
+      python3 - "$file" "$BEGIN" "$END" <<'PY'
+import re, sys
+from pathlib import Path
+p, b, e = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+text = p.read_text(encoding="utf-8")
+new = re.sub(r"\n?" + re.escape(b) + r".*?" + re.escape(e) + r"\n?", "", text, flags=re.S)
+if new.strip():
+    p.write_text(new, encoding="utf-8")
+else:
+    p.unlink()
+print("gates: block removed" if new != text else "gates: no block found")
+PY
+      ;;
+    status)
+      if [ -f "$file" ] && grep -qF "$BEGIN" "$file"; then echo "gates: on ($file)"; else echo "gates: off"; fi ;;
+    *) usage >&2; exit 2 ;;
+  esac
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  goals) exec python3 "$SCRIPTS/codex_goals.py" "$@" ;;
+  findings) exec python3 "$SCRIPTS/codex_findings.py" "$@" ;;
+  check) check "${1:-}" ;;
+  rules) cat "$ROOT/core/rules.md" ;;
+  toolbelt) cat "$ROOT/core/toolbelt.md" ;;
+  project) project "$@" ;;
+  brief)
+    h=${1:?usage: gates brief <harness>}
+    sed "s/<HARNESS>/$h/g" "$ROOT/core/adapter-brief.md"
+    [ -f "$ROOT/harnesses/$h/README.md" ] && { printf '\n---\n'; cat "$ROOT/harnesses/$h/README.md"; } || true ;;
+  where) echo "$ROOT" ;;
+  ""|-h|--help|help) usage ;;
+  *) echo "gates: unknown command '$cmd'" >&2; usage >&2; exit 2 ;;
+esac

@@ -1,0 +1,22 @@
+version: 1.0.0
+title: harness-gates
+description: Runs a task under the harness-gates rules; the run is retried while `gates check` fails.
+parameters:
+  - key: task
+    input_type: string
+    requirement: required
+    description: What the agent should do
+instructions: |
+  Follow the harness-gates working rules. Log problems with `gates findings add`.
+  Close a finding with `gates findings resolve --id <id> --evidence "<fix>" --verify-evidence "<check>"`,
+  or `gates findings reject --id <id> --reason "<why>"` when it does not apply, or `gates findings block`
+  when you cannot fix it now. Run `gates check` before you say you are done.
+
+  Run `gates rules` and follow it. (goose-gates inlines the rules here.)
+prompt: "{{ task }}"
+retry:
+  max_retries: 2
+  timeout_seconds: 60
+  checks:
+    - type: shell
+      command: gates check

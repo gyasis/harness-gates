@@ -18,7 +18,7 @@ try:
 except ImportError:  # pragma: no cover - Windows fallback only.
     fcntl = None
 
-STATE_DIR = Path(".codex-fable5")
+STATE_DIR = Path(os.environ.get("HARNESS_GATES_DIR", ".harness-gates"))
 GOALS_FILE = STATE_DIR / "goals.json"
 FINDINGS_FILE = STATE_DIR / "findings.json"
 LEDGER_FILE = STATE_DIR / "ledger.jsonl"
@@ -42,7 +42,7 @@ def locked_state() -> Iterator[None]:
                 break
             except FileExistsError:
                 if time.monotonic() >= deadline:
-                    sys.exit(f"codex-fable5: timed out waiting for state lock ({fallback}).")
+                    sys.exit(f"gates: timed out waiting for state lock ({fallback}).")
                 time.sleep(0.05)
         try:
             yield
@@ -63,7 +63,7 @@ def read_json(path: Path, label: str) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
         sys.exit(
-            f"codex-fable5: {label} is not valid JSON "
+            f"gates: {label} is not valid JSON "
             f"({path}:{exc.lineno}:{exc.colno}: {exc.msg})."
         )
 
@@ -94,5 +94,5 @@ def append_event(event: str, **fields: Any) -> None:
 
 def require_object(value: Any, path: Path, label: str) -> dict[str, Any]:
     if not isinstance(value, dict):
-        sys.exit(f"codex-fable5: {label} must be a JSON object ({path}).")
+        sys.exit(f"gates: {label} must be a JSON object ({path}).")
     return value

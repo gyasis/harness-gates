@@ -109,7 +109,7 @@ class ManifestDocsTests(ScriptTestBase):
             "codex-fable5 version",
             "codex-fable5 update",
             "codex-fable5 findings gate",
-            ".codex-fable5/",
+            ".harness-gates/",
             "AGPL-3.0-or-later",
         ]
 
@@ -192,7 +192,7 @@ class ManifestDocsTests(ScriptTestBase):
         codeowners = (ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
         dependabot = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
 
-        self.assertIn(".codex-fable5/", gitignore)
+        self.assertIn(".harness-gates/", gitignore)
         self.assertIn("__pycache__/", gitignore)
         self.assertIn("* @baskduf", codeowners)
         self.assertIn('package-ecosystem: "github-actions"', dependabot)
