@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""oh-gates — run an OpenHarness (oh) task under the harness-gates rules; the run is repeated while findings are open
+
+Usage: oh-gates "<task>" [extra oh flags]
+oh has no turn-end hook that can send the agent back: its Stop hook fires after the last assistant message and
+the loop ignores the hook result. This wrapper is the gate. It (1) places core/rules.md in <cwd>/.claude/rules/,
+which oh loads into the system prompt, for the duration of the run, (2) runs `oh -p` in a pty, and (3) while
+<cwd>/.harness-gates/findings.json holds open or blocked findings, starts a fresh `oh -p` run whose prompt holds
+the original task and the finding list, at most HARNESS_GATES_MAX_NUDGES times (default 2). A fresh run is needed
+because oh 0.1.9 sends `-p` together with `--continue`/`--resume` to the interactive UI with no prompt. Exit code: that of the last oh run, or 1 when
+`gates check` still fails. Log: ~/.local/state/harness-gates/oh.log. Off switch for the gate: a file
+~/.local/state/harness-gates/oh-off.
+"""
+import json
+import os
+import shlex
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+STATE = Path.home() / ".local/state/harness-gates"
+LOG = STATE / "oh.log"
+MAX_NUDGES = int(os.environ.get("HARNESS_GATES_MAX_NUDGES", "2"))
+RULE_NAME = "harness-gates.md"
+
+
+def log(msg):
+    try:
+        STATE.mkdir(parents=True, exist_ok=True)
+        with LOG.open("a") as fh:
+            fh.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S%z')} {msg}\n")
+    except OSError:
+        pass
+
+
+def open_findings(cwd):
+    f = Path(cwd) / os.environ.get("HARNESS_GATES_DIR", ".harness-gates") / "findings.json"
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError) as e:
+        log(f"error reading {f}: {e!r}")
+        return []
+    return [x for x in data.get("findings", []) if x.get("status") in ("open", "blocked")]
+
+
+def nudge_text(cwd, open_, task):
+    lines = [f"- {f.get('id')} [{f.get('severity')}/{f.get('status')}] {f.get('title')}" for f in open_[:10]]
+    return "\n".join(
+        [f"Original task: {task}", f"harness-gates: the findings gate is not clean. {len(open_)} finding(s) are still open in {cwd}:"]
+        + lines
+        + [
+            "Fixed and checked it: `gates findings resolve --id <ID> --evidence \"...\" --verify-evidence \"...\"`.",
+            "The finding is wrong or does not apply: `gates findings reject --id <ID> --reason \"why\"`. Never mark it resolved.",
+            "You cannot fix it now: `gates findings block --id <ID> --reason \"what blocks it\"`, and tell the user it remains open.",
+            "Do not claim the work is done while findings are open or blocked.",
+        ]
+    )
+
+
+def run_oh(cwd, prompt, flags):
+    args = ["oh", "-p", prompt, "--output-format", "stream-json"] + flags
+    env_pref = "" if os.environ.get("OPENAI_API_KEY") else "OPENAI_API_KEY=ollama "
+    cmd = f"cd {shlex.quote(cwd)} && {env_pref}{shlex.join(args)}"
+    return subprocess.run(["script", "-qec", cmd, "/dev/null"]).returncode
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__)
+        return 2
+    task, flags = sys.argv[1], sys.argv[2:]
+    cwd = os.getcwd()
+    rules = ROOT / "core/rules.md"
+    rule_file = Path(cwd) / ".claude/rules" / RULE_NAME
+    placed = False
+    try:
+        if not rule_file.exists():
+            rule_file.parent.mkdir(parents=True, exist_ok=True)
+            rule_file.write_text(rules.read_text(encoding="utf-8"), encoding="utf-8")
+            placed = True
+        log(f"rules={'placed' if placed else 'present'} file={rule_file}")
+    except OSError as e:
+        log(f"error placing rules: {e!r}")
+    try:
+        rc = run_oh(cwd, task, flags)
+        log(f"run=initial rc={rc} cwd={cwd}")
+        gate_on = not (STATE / "oh-off").exists()
+        n = 0
+        while gate_on and n < MAX_NUDGES:
+            open_ = open_findings(cwd)
+            if not open_:
+                break
+            n += 1
+            log(f"gate=nudge n={n} open={len(open_)} cwd={cwd}")
+            rc = run_oh(cwd, nudge_text(cwd, open_, task), flags)
+            log(f"run=nudge{n} rc={rc}")
+        left = open_findings(cwd) if gate_on else []
+        if left:
+            log(f"gate=released open={len(left)} nudges={n} cwd={cwd}")
+        chk = subprocess.run(["gates", "check"], cwd=cwd, capture_output=True, text=True)
+        log(f"gate=final check_rc={chk.returncode}")
+        return rc if rc else (1 if chk.returncode and gate_on else 0)
+    except Exception as e:  # the wrapper must not mask oh's own result
+        log(f"error={e!r}")
+        return 1
+    finally:
+        if placed:
+            try:
+                rule_file.unlink()
+                rule_file.parent.rmdir()
+                rule_file.parent.parent.rmdir()
+            except OSError:
+                pass
+
+
+sys.exit(main())

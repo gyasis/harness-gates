@@ -15,6 +15,8 @@ per day as `<file>.bak-harness-gates-<date>` before it edits it, and writes mark
 | pi | `harnesses/pi/install.sh` | `~/.pi/agent/extensions/` (link), `~/.pi/agent/AGENTS.md` (one pointer line) | `/gates off` |
 | omp | `harnesses/omp/install.sh` | `~/.omp/agent/extensions/` (link); shares pi's AGENTS.md | `/gates off` |
 | goose | `harnesses/goose/install.sh` | `~/.local/bin/goose-gates`, `~/.config/goose/.goosehints` (rules block) | run plain `goose` instead of `goose-gates` |
+| oh | `harnesses/oh/install.sh` | `~/.local/bin/oh-gates` (link), `~/.openharness/skills/harness-gates` (link); oh's own config untouched | run plain `oh -p` instead of `oh-gates`, or `touch ~/.local/state/harness-gates/oh-off` (gate only) |
+| penguin | `harnesses/penguin/install.sh [agent-id …]` (default `default_agent`) | `<data root>/projects/default_project/agents/<id>/agent_state/`: `AGENTS.md` (rules block), `hooks/harness-gates/` (copy), `skills/harness-gates` (link) | `--uninstall`, or turn off **Enable hooks** on the agent |
 | kimi | `harnesses/kimi/install.sh` | `~/.kimi-code/config.toml` (`[[hooks]]` block), `~/.agents/AGENTS.md` (pointer block) | `HARNESS_GATES_KIMI_OFF=1` |
 | gemini | `harnesses/gemini/install.sh` | `~/.gemini/settings.json` (AfterAgent hook), `~/.gemini/GEMINI.md` (`@` import) | `HARNESS_GATES_OFF=1` |
 
@@ -31,6 +33,8 @@ Several harnesses read `~/.agents/AGENTS.md`, so it only ever holds a pointer, n
 | omp: `Prompt dropped before provider dispatch` | follow-up sent without `deliverAs:"followUp"` | use the shipped extension unchanged |
 | goose: run exits rc=1 after 2 retries | that is the gate: `gates check` still failed at the retry cap | resolve, reject or block the findings |
 | goose: no gate in `goose session` | goose has no hooks; the gate covers recipe runs only | use `goose-gates "<task>"` |
+| oh: `oh -p … --continue` opens the interactive UI | oh 0.1.9 routes `--continue`/`--resume` to the REPL and drops `-p` | `oh-gates` re-runs with a fresh `oh -p` whose prompt holds the task and the findings |
+| oh: `--append-system-prompt` loses oh's tool instructions | oh replaces its base prompt with that text (prompt 6421 -> 2451 chars) | rules go in `<cwd>/.claude/rules/` via `oh-gates` instead |
 | kimi: `kimi -p` not gated | the Stop continuation runs after `-p` has exited | use ACP or the TUI |
 | kimi: HTTP 403 on `kimi-code/k3` | subscription has no Kimi Code access | pick another configured model |
 | gemini: `UNSUPPORTED_CLIENT` | Google refuses the `oauth-personal` login | needs a working login; `~/.local/bin/gemini` is a personal wrapper, the real CLI is under `~/.nvm` |
@@ -39,12 +43,14 @@ Several harnesses read `~/.agents/AGENTS.md`, so it only ever holds a pointer, n
 
 ## UNTESTED (one list)
 
+- penguin: Web UI and `penguin chat`; `--goal`; the 7380 server on the real data root (installer not run there); `gate=released` path.
 - dsh: web UI and dsh-tui profiles (`./install.sh web dsh-tui`, then `/gates status`).
 - codex: interactive TUI; rules re-injected after `/clear` and compaction.
 - codex 0.172: verification ran on 0.165. Re-run the installer so the trust hashes match, then run one Test A.
 - opencode: TUI, `web`, a governed local model, the second nudge and `gate=released` path.
 - pi / omp: TUI `/gates`; thinking-on runs; omp `--goal`.
 - goose: interactive `goose session` (rules only, no gate); whether the retry prompt shows the check output.
+- oh: interactive TUI (no gate there: the Stop hook result is ignored); `oh-gates` with a task that edits across several turns; non-`-p` flows; full conversation resume at a nudge (each nudge is a fresh run).
 - kimi: Test B ended `blocked` ("The README is not French"), not `rejected`; the pointer-only AGENTS.md block.
 - gemini: everything live (Tests A and B, the `@` import, `decision:"deny"` retry).
 - Claude Code: no gate hook; it relies on its own Stop hooks plus the skill.

@@ -1,0 +1,8 @@
+{
+  "name": "harness-gates",
+  "description": "harness-gates findings gate: when a Task ends while the workspace has open or blocked findings, send the agent back with the list.",
+  "version": "2026.12.14.1",
+  "stop": [{ "command": "stop.mjs", "timeout": 20 }],
+  "pre_tool_use": [],
+  "user_prompt": []
+}
